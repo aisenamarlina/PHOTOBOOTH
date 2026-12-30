@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-hand: "Caveat", cursive;
+
+  --color-senea-wine: #6E1B30;
+  --color-senea-wine-dark: #571425;
+  --color-senea-pink: #F3DCE2;
+  --color-senea-baby: #FAF0ED;
+  --color-senea-cream: #FDF6F2;
+  --color-senea-lavender: #EAE3F5;
+  --color-senea-brown: #6E1B30;
+  --color-senea-cocoa: #231819;
+  --color-senea-muted: #6F5A5C;
+  --color-senea-rose: #D9A1AF;
+  --color-senea-border: #EBDCD8;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #FDF6F2;
+    color: #231819;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    width: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+}
+
+/* Soft pure white studio background */
+.bg-studio-canvas {
+  background-color: #FFFFFF;
+  background-image: none;
+}
+
+/* Soft custom scrollbar for horizontal carousel */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(var(--tw-rotate, 0deg));
+  }
+  50% {
+    transform: translateY(-8px) rotate(var(--tw-rotate, 0deg));
+  }
+}
+
+@keyframes marqueeRibbon {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes flashOut {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatSlow 7s ease-in-out 1.4s infinite;
+}
+
+.animate-marquee {
+  animation: marqueeRibbon 34s linear infinite;
+}
+
+.animate-flash {
+  animation: flashOut 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Soft custom range slider matching SENÉA wine & ivory palette */
+input[type="range"].senea-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #EBDCD8;
+  outline: none;
+}
+
+input[type="range"].senea-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #6E1B30;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(110, 27, 48, 0.28);
+  cursor: pointer;
+}
+
+input[type="range"].senea-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #6E1B30;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(110, 27, 48, 0.28);
+  cursor: pointer;
+}
+
+@media (max-width: 639px) {
+  input[type="range"].senea-range {
+    height: 6px;
+  }
+  input[type="range"].senea-range::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+  input[type="range"].senea-range::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+}

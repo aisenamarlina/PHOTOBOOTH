@@ -1,0 +1,6 @@
+{
+  "name": "SENÉA",
+  "description": "Your little moment studio — a Korean aesthetic digital photobooth for local captures, real-time LDR sessions, dynamic collages, custom frames, and photo editing.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
