@@ -552,10 +552,14 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
                         setDetectedRatio(v.videoWidth >= v.videoHeight ? '4:3' : '3:4');
                       }
                     }}
-                    style={{ filter: liveFilterCss }}
+                    style={{
+                      filter: liveFilterCss,
+                      transform: facingMode === 'user' ? 'scaleX(-1)' : undefined,
+                      WebkitTransform: facingMode === 'user' ? 'scaleX(-1)' : undefined,
+                    }}
                     className={`w-full h-full object-cover object-center transition-opacity duration-300 ${
                       cameraActive ? 'opacity-100' : 'opacity-0 absolute inset-0'
-                    } ${mirrored && facingMode === 'user' ? 'scale-x-[-1]' : ''}`}
+                    }`}
                   />
 
                   {/* Subtle white viewfinder corner L-brackets matching mockup */}
@@ -805,8 +809,8 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
 
                 <button
                   type="button"
-                  title="Mirror camera"
-                  aria-label="Toggle mirror camera"
+                  title="Mirror saved photo (front camera)"
+                  aria-label="Toggle mirror saved photo"
                   onClick={() => onUpdatePrefs({ mirrored: !mirrored })}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-medium whitespace-nowrap cursor-pointer ${
                     mirrored

@@ -508,7 +508,8 @@ export const LdrBooth: React.FC<LdrBoothProps> = ({
                   autoPlay
                   playsInline
                   muted
-                  className={`w-full h-full object-cover ${mirrorSelf ? 'scale-x-[-1]' : ''} ${
+                  style={{ transform: 'scaleX(-1)', WebkitTransform: 'scaleX(-1)' }}
+                  className={`w-full h-full object-cover ${
                     ldr.localStream ? 'opacity-100' : 'opacity-0 absolute inset-0'
                   }`}
                 />
