@@ -808,13 +808,14 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
                   title="Mirror camera"
                   aria-label="Toggle mirror camera"
                   onClick={() => onUpdatePrefs({ mirrored: !mirrored })}
-                  className={`p-1.5 rounded-full border cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-medium whitespace-nowrap cursor-pointer ${
                     mirrored
                       ? 'bg-[#FAF0ED] border-[#D9A1AF] text-[#6E1B30]'
                       : 'bg-white border-[#EBDCD8] text-[#6F5A5C]'
                   }`}
                 >
-                  <FlipHorizontal2 className="w-3.5 h-3.5" />
+                  <FlipHorizontal2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{mirrored ? 'Mirror: On' : 'Mirror: Off'}</span>
                 </button>
                 <button
                   type="button"
