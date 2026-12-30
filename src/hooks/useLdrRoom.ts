@@ -1,6 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LdrRoomState } from '../types/photobooth';
 
+const API_BASE = (import.meta.env.VITE_LDR_API_URL || '').replace(/\/+$/, '');
+
+function resolveApiUrl(path: string): string {
+  return API_BASE ? `${API_BASE}${path}` : path;
+}
+
+function resolveWsUrl(): string {
+  if (API_BASE) {
+    const url = new URL(API_BASE, window.location.origin);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    url.pathname = `${url.pathname.replace(/\/+$/, '')}/ws`;
+    return url.toString();
+  }
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}/ws`;
+}
+
+async function parseJsonSafe(res: Response): Promise<Record<string, any> | null> {
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) return null;
+  try {
+    return (await res.json()) as Record<string, any>;
+  } catch {
+    return null;
+  }
+}
+
 const ICE_SERVERS: RTCConfiguration = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -119,8 +146,7 @@ export function useLdrRoom(options: UseLdrRoomOptions = {}) {
         wsRef.current.close();
       }
 
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
+      const wsUrl = resolveWsUrl();
       setWsStatus((prev) => (prev === 'idle' ? 'connecting' : 'reconnecting'));
 
       const ws = new WebSocket(wsUrl);
@@ -361,12 +387,17 @@ export function useLdrRoom(options: UseLdrRoomOptions = {}) {
     async (name: string, initialSettings?: Partial<LdrRoomState['settings']>) => {
       setError(null);
       try {
-        const res = await fetch('/api/rooms', {
+        const res = await fetch(resolveApiUrl('/api/rooms'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, ...initialSettings }),
         });
-        const data = await res.json();
+        const data = await parseJsonSafe(res);
+        if (!data) {
+          throw new Error(
+            'LDR Booth requires an active Node/WebSocket server (static hosts like Vercel do not run persistent WebSockets unless VITE_LDR_API_URL is set). Solo Booth, Frame Lab, Camera, and Editor still work normally.'
+          );
+        }
         if (!res.ok) throw new Error(data.error || 'Could not create room.');
         roomRef.current = data.room;
         setRoom(data.room);
@@ -388,12 +419,17 @@ export function useLdrRoom(options: UseLdrRoomOptions = {}) {
       setError(null);
       const code = codeInput.toUpperCase().trim();
       try {
-        const res = await fetch(`/api/rooms/${encodeURIComponent(code)}/join`, {
+        const res = await fetch(resolveApiUrl(`/api/rooms/${encodeURIComponent(code)}/join`), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name }),
         });
-        const data = await res.json();
+        const data = await parseJsonSafe(res);
+        if (!data) {
+          throw new Error(
+            'LDR Booth requires an active Node/WebSocket server (static hosts like Vercel do not run persistent WebSockets unless VITE_LDR_API_URL is set).'
+          );
+        }
         if (!res.ok) throw new Error(data.error || 'Could not join room.');
         roomRef.current = data.room;
         setRoom(data.room);
@@ -414,7 +450,7 @@ export function useLdrRoom(options: UseLdrRoomOptions = {}) {
     const auth = authRef.current;
     if (!auth) return false;
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(auth.code)}/photos`, {
+      const res = await fetch(resolveApiUrl(`/api/rooms/${encodeURIComponent(auth.code)}/photos`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -478,7 +514,7 @@ export function useLdrRoom(options: UseLdrRoomOptions = {}) {
     const auth = authRef.current;
     if (auth) {
       try {
-        await fetch(`/api/rooms/${encodeURIComponent(auth.code)}`, {
+        await fetch(resolveApiUrl(`/api/rooms/${encodeURIComponent(auth.code)}`), {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${auth.token}` },
         });

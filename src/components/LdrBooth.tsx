@@ -18,6 +18,7 @@ import { FRAMES, isFrameCompatibleWithCount } from '../data/frames';
 import { getBestLayoutForCount, getLayoutById, LAYOUT_PRESETS } from '../data/layouts';
 import { useLdrRoom } from '../hooks/useLdrRoom';
 import { CapturedPhoto, LdrRoomState } from '../types/photobooth';
+import { isMobileDevice } from '../utils/device';
 import { playCountdownBeep, playShutterSound } from '../utils/sound';
 
 interface LdrBoothProps {
@@ -94,6 +95,8 @@ export const LdrBooth: React.FC<LdrBoothProps> = ({
   const uploadFnRef = useRef<((dataUrl: string, slotIndex: number, round: number) => Promise<boolean>) | null>(null);
   const selfIdRef = useRef<string | null>(null);
 
+  const mirrorSelf = !isMobileDevice();
+
   const captureLocalAndUpload = useCallback(
     async (slotIndex: number, round: number) => {
       const video = selfVideoRef.current;
@@ -106,8 +109,10 @@ export const LdrBooth: React.FC<LdrBoothProps> = ({
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      ctx.translate(canvas.width, 0);
-      ctx.scale(-1, 1);
+      if (mirrorSelf) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       playShutterSound();
       setFlashKey((k) => k + 1);
@@ -116,7 +121,7 @@ export const LdrBooth: React.FC<LdrBoothProps> = ({
       const ok = await uploadFnRef.current?.(dataUrl, slotIndex, round);
       setStatusNotice(ok ? 'Shot synced with your room!' : 'Upload failed — check your connection and try again.');
     },
-    []
+    [mirrorSelf]
   );
 
   const handleCountdownTriggered = useCallback(
@@ -254,9 +259,11 @@ export const LdrBooth: React.FC<LdrBoothProps> = ({
     setMerging(true);
     try {
       // Fetch each synced photo URL and convert to dataUrl for instant offline-safe editing & Canvas export
+      const apiBase = (import.meta.env.VITE_LDR_API_URL || '').replace(/\/+$/, '');
       const fetched: CapturedPhoto[] = await Promise.all(
         ldr.room.photos.map(async (photo) => {
-          const res = await fetch(photo.url);
+          const targetUrl = apiBase && photo.url.startsWith('/') ? `${apiBase}${photo.url}` : photo.url;
+          const res = await fetch(targetUrl);
           if (!res.ok) {
             throw new Error(`Failed to fetch photo (${res.status})`);
           }
@@ -501,7 +508,9 @@ export const LdrBooth: React.FC<LdrBoothProps> = ({
                   autoPlay
                   playsInline
                   muted
-                  className={`w-full h-full object-cover scale-x-[-1] ${ldr.localStream ? 'opacity-100' : 'opacity-0 absolute inset-0'}`}
+                  className={`w-full h-full object-cover ${mirrorSelf ? 'scale-x-[-1]' : ''} ${
+                    ldr.localStream ? 'opacity-100' : 'opacity-0 absolute inset-0'
+                  }`}
                 />
                 {!ldr.localStream && (
                   <div className="text-center px-4 text-[#FFF9F2]">

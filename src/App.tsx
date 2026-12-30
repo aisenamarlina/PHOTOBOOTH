@@ -13,30 +13,54 @@ import { getFrameById, getFrameVariant, isFrameCompatibleWithCount } from './dat
 import { getBestLayoutForCount, getLayoutById } from './data/layouts';
 import { AppPage, BoothMode, CapturedPhoto, CollageConfig, SavedMemory } from './types/photobooth';
 import { deleteMemory, loadMemories, saveMemory } from './utils/storage';
+import { isMobileDevice } from './utils/device';
 
 const DEFAULT_FRAME = getFrameById('gingham-bouquet');
 const DEFAULT_VARIANT = getFrameVariant(DEFAULT_FRAME, DEFAULT_FRAME.variants[0].id);
 const DEFAULT_LAYOUT = getLayoutById(DEFAULT_FRAME.recommendedLayoutId ?? 'layout-c');
 
 const PREFS_KEY = 'senea_studio_prefs_v1';
-const DEFAULT_PREFS: StudioPreferences = {
-  countdownSec: 3,
-  soundEnabled: true,
-  mirrored: true,
-};
+
+interface StoredPrefs extends StudioPreferences {
+  mobileMirrorDefaultApplied?: boolean;
+}
+
+function getDefaultPrefs(): StudioPreferences {
+  return {
+    countdownSec: 3,
+    soundEnabled: true,
+    mirrored: !isMobileDevice(),
+  };
+}
 
 function loadPrefs(): StudioPreferences {
+  const defaults = getDefaultPrefs();
+  const mobile = isMobileDevice();
   try {
     const raw = localStorage.getItem(PREFS_KEY);
-    if (!raw) return DEFAULT_PREFS;
-    const parsed = JSON.parse(raw) as Partial<StudioPreferences>;
-    return {
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<StoredPrefs>;
+    const shouldForceMobileDefault = mobile && parsed.mobileMirrorDefaultApplied !== true;
+    const nextPrefs: StoredPrefs = {
       countdownSec: parsed.countdownSec === 5 || parsed.countdownSec === 10 ? parsed.countdownSec : 3,
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
-      mirrored: typeof parsed.mirrored === 'boolean' ? parsed.mirrored : true,
+      mirrored: shouldForceMobileDefault
+        ? false
+        : typeof parsed.mirrored === 'boolean'
+        ? parsed.mirrored
+        : defaults.mirrored,
+      mobileMirrorDefaultApplied: mobile ? true : parsed.mobileMirrorDefaultApplied,
+    };
+    if (shouldForceMobileDefault) {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(nextPrefs));
+    }
+    return {
+      countdownSec: nextPrefs.countdownSec,
+      soundEnabled: nextPrefs.soundEnabled,
+      mirrored: nextPrefs.mirrored,
     };
   } catch {
-    return DEFAULT_PREFS;
+    return defaults;
   }
 }
 
@@ -84,7 +108,11 @@ export default function App() {
     setPrefs((prev) => {
       const next = { ...prev, ...patch };
       try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+        const stored: StoredPrefs = {
+          ...next,
+          ...(isMobileDevice() ? { mobileMirrorDefaultApplied: true } : {}),
+        };
+        localStorage.setItem(PREFS_KEY, JSON.stringify(stored));
       } catch {
         // ignore storage errors
       }
