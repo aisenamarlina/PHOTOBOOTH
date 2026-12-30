@@ -171,6 +171,9 @@ export interface PhotoAdjustment {
   grayscale: number;
   sepia: number;
   smooth: number;
+  vignette?: number;
+  grain?: number;
+  tintColor?: string;
 }
 
 export interface CapturedPhoto {
@@ -241,6 +244,8 @@ export interface CollageConfig {
   borderColor: string;
   bgColor: string;
   showDateStamp: boolean;
+  retroGrain?: boolean;
+  handwritingText?: boolean;
   customCaption: string;
   customSlots: SlotRect[];
 }
@@ -316,4 +321,6 @@ export const DEFAULT_ADJUSTMENT: PhotoAdjustment = {
   grayscale: 0,
   sepia: 0,
   smooth: 0,
+  vignette: 0,
+  grain: 0,
 };

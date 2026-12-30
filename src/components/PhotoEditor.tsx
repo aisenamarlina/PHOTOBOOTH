@@ -16,7 +16,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { FRAMES, getFrameById, getFramePaddingPct, getFrameVariant, isCustomFullFrame, isFrameCompatibleWithCount } from '../data/frames';
-import { buildCssFilter, STUDIO_FILTERS } from '../data/filters';
+import { buildCssFilter, FILM_GRAIN_SVG_URI, getFilterById, STUDIO_FILTERS } from '../data/filters';
 import { getBestLayoutForCount, getLayoutById, LAYOUT_PRESETS, STUDIO_BG_COLORS } from '../data/layouts';
 import { buildStickerDataUrl, getStickerById, STICKER_CATEGORIES, STICKERS } from '../data/stickers';
 import {
@@ -53,15 +53,6 @@ interface PhotoEditorProps {
 
 type EditorTab = 'frame' | 'adjust' | 'stickers' | 'text';
 
-const FILTER_PRESETS: Array<{ label: string; adj: Partial<PhotoAdjustment> }> = [
-  { label: 'Original', adj: { brightness: 100, contrast: 100, saturation: 100, grayscale: 0, sepia: 0, smooth: 0 } },
-  { label: 'Soft Film', adj: { brightness: 108, contrast: 92, saturation: 90, grayscale: 0, sepia: 12, smooth: 15 } },
-  { label: 'Peach Glow', adj: { brightness: 106, contrast: 98, saturation: 112, grayscale: 0, sepia: 10, smooth: 20 } },
-  { label: 'Lavender Haze', adj: { brightness: 105, contrast: 94, saturation: 88, grayscale: 8, sepia: 0, smooth: 12 } },
-  { label: 'Classic B&W', adj: { brightness: 104, contrast: 116, saturation: 0, grayscale: 100, sepia: 0, smooth: 18 } },
-  { label: 'Vintage Sepia', adj: { brightness: 102, contrast: 96, saturation: 80, grayscale: 0, sepia: 55, smooth: 10 } },
-];
-
 export const PhotoEditor: React.FC<PhotoEditorProps> = ({
   mode,
   frameId,
@@ -82,7 +73,7 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
 
-  const initialPreset = STUDIO_FILTERS.find((f) => f.id === selectedFilterId);
+  const initialPreset = getFilterById(selectedFilterId);
   const [activeTab, setActiveTab] = useState<EditorTab>('frame');
   const [frameFilterMode, setFrameFilterMode] = useState<'all' | 'matching'>('all');
   const [showCustomize, setShowCustomize] = useState(false);
@@ -90,6 +81,7 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
   const [globalAdj, setGlobalAdj] = useState<PhotoAdjustment>({
     ...DEFAULT_ADJUSTMENT,
     ...(initialPreset?.adj ?? {}),
+    grain: config.retroGrain ? Math.max(38, initialPreset?.adj.grain ?? 0) : (initialPreset?.adj.grain ?? 0),
   });
   const [selectedSlotIdx, setSelectedSlotIdx] = useState<number | null>(null);
   const [stickers, setStickers] = useState<PlacedSticker[]>([]);
@@ -710,7 +702,7 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
                     }}
                   >
                     <div
-                      className={`w-full h-full overflow-hidden flex items-center justify-center ${
+                      className={`relative w-full h-full overflow-hidden flex items-center justify-center ${
                         isSlotSelected ? 'ring-2 ring-[#D98FA9] ring-offset-1' : ''
                       } ${layout.kind === 'freestyle' && !useExactFrame ? 'bg-white p-1.5 shadow-md' : photo ? 'bg-transparent' : 'bg-white/60'}`}
                       style={{
@@ -723,29 +715,54 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
                       }}
                     >
                       {photo ? (
-                        <img
-                          src={photo.dataUrl}
-                          alt={`Slot ${idx + 1}`}
-                          draggable={false}
-                          className="w-full h-full object-cover pointer-events-none"
-                          style={{
-                            transform: `translate(${adj.offsetX}%, ${adj.offsetY}%) rotate(${adj.rotation}deg) scale(${adj.zoom * (useExactFrame ? 1.03 : 1.02)})`,
-                            filter: (() => {
-                              const b = adj.brightness;
-                              const c = frame.forceGrayscale ? Math.max(108, adj.contrast) : adj.contrast;
-                              const s = adj.saturation;
-                              const g = frame.forceGrayscale ? 100 : adj.grayscale;
-                              const sep = adj.sepia;
-                              const smooth = adj.smooth ?? 0;
-                              const blurVal = smooth > 0 ? (smooth / 100) * 1.8 : 0;
-                              const brightnessBoost = smooth > 0 ? 1 + (smooth / 100) * 0.04 : 1;
-                              const contrastAdj = smooth > 0 ? 1 - (smooth / 100) * 0.06 : 1;
-                              let f = `brightness(${b * brightnessBoost}%) contrast(${c * contrastAdj}%) saturate(${s}%) grayscale(${g}%) sepia(${sep}%)`;
-                              if (blurVal > 0.1) f += ` blur(${blurVal.toFixed(2)}px)`;
-                              return f;
-                            })(),
-                          }}
-                        />
+                        <>
+                          <img
+                            src={photo.dataUrl}
+                            alt={`Slot ${idx + 1}`}
+                            draggable={false}
+                            className="w-full h-full object-cover pointer-events-none"
+                            style={{
+                              transform: `translate(${adj.offsetX}%, ${adj.offsetY}%) rotate(${adj.rotation}deg) scale(${adj.zoom * (useExactFrame ? 1.03 : 1.02)})`,
+                              filter: (() => {
+                                const b = adj.brightness;
+                                const c = frame.forceGrayscale ? Math.max(108, adj.contrast) : adj.contrast;
+                                const s = adj.saturation;
+                                const g = frame.forceGrayscale ? 100 : adj.grayscale;
+                                const sep = adj.sepia;
+                                const smooth = adj.smooth ?? 0;
+                                const blurVal = smooth > 0 ? (smooth / 100) * 1.8 : 0;
+                                const brightnessBoost = smooth > 0 ? 1 + (smooth / 100) * 0.04 : 1;
+                                const contrastAdj = smooth > 0 ? 1 - (smooth / 100) * 0.06 : 1;
+                                let f = `brightness(${b * brightnessBoost}%) contrast(${c * contrastAdj}%) saturate(${s}%) grayscale(${g}%) sepia(${sep}%)`;
+                                if (blurVal > 0.1) f += ` blur(${blurVal.toFixed(2)}px)`;
+                                return f;
+                              })(),
+                            }}
+                          />
+                          {adj.tintColor && (
+                            <div
+                              className="pointer-events-none absolute inset-0"
+                              style={{ backgroundColor: adj.tintColor }}
+                            />
+                          )}
+                          {(adj.vignette ?? 0) > 0 && (
+                            <div
+                              className="pointer-events-none absolute inset-0"
+                              style={{
+                                background: `radial-gradient(circle, transparent 42%, rgba(20, 12, 12, ${((adj.vignette ?? 0) / 100) * 0.65}) 100%)`,
+                              }}
+                            />
+                          )}
+                          {(adj.grain ?? 0) > 0 && (
+                            <div
+                              className="pointer-events-none absolute inset-0 mix-blend-overlay"
+                              style={{
+                                backgroundImage: FILM_GRAIN_SVG_URI,
+                                opacity: Math.min(0.6, ((adj.grain ?? 0) / 100) * 0.75),
+                              }}
+                            />
+                          )}
+                        </>
                       ) : (
                         <div className="text-center px-1 text-[#8D716B]">
                           <ImageIcon className="w-5 h-5 mx-auto opacity-60" />
@@ -1270,15 +1287,19 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {FILTER_PRESETS.map((preset) => (
+              <div className="flex flex-wrap gap-1.5">
+                {STUDIO_FILTERS.map((preset) => (
                   <button
-                    key={preset.label}
+                    key={preset.id}
                     type="button"
                     onClick={() => updateAdjustment(preset.adj)}
-                    className="px-3 py-1.5 rounded-full bg-[#FFF9F2] hover:bg-[#F9EAF0] border border-[#EADCD6] text-xs font-medium text-[#43322E] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#FFF9F2] hover:bg-[#F9EAF0] border border-[#EADCD6] text-xs font-medium text-[#43322E] cursor-pointer"
                   >
-                    {preset.label}
+                    <span
+                      className="w-3 h-3 rounded-full border border-white/80 shrink-0"
+                      style={{ backgroundColor: preset.swatch }}
+                    />
+                    <span>{preset.label}</span>
                   </button>
                 ))}
               </div>
@@ -1290,6 +1311,8 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
                   { key: 'offsetY', label: 'Position Y', min: -35, max: 35, step: 1, suffix: '%' },
                   { key: 'rotation', label: 'Rotate', min: -180, max: 180, step: 1, suffix: '°' },
                   { key: 'smooth', label: 'Smooth / Beauty', min: 0, max: 100, step: 1, suffix: '%' },
+                  { key: 'grain', label: 'Film Grain Effect', min: 0, max: 100, step: 1, suffix: '%' },
+                  { key: 'vignette', label: 'Vignette Effect', min: 0, max: 100, step: 1, suffix: '%' },
                   { key: 'brightness', label: 'Brightness', min: 60, max: 150, step: 1, suffix: '%' },
                   { key: 'contrast', label: 'Contrast', min: 60, max: 150, step: 1, suffix: '%' },
                   { key: 'saturation', label: 'Saturation', min: 0, max: 180, step: 1, suffix: '%' },
@@ -1300,7 +1323,7 @@ export const PhotoEditor: React.FC<PhotoEditorProps> = ({
                     <span className="flex justify-between text-xs text-[#755B55] mb-1">
                       <span>{ctrl.label}</span>
                       <span className="tabular-nums">
-                        {currentAdjustment[ctrl.key as keyof PhotoAdjustment]}
+                        {currentAdjustment[ctrl.key as keyof PhotoAdjustment] ?? 0}
                         {ctrl.suffix}
                       </span>
                     </span>

@@ -6,6 +6,7 @@ import {
   Heart,
   RefreshCw,
   RotateCcw,
+  Sparkles,
   SwitchCamera,
   Trash2,
   Upload,
@@ -13,7 +14,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { getFrameById } from '../data/frames';
-import { buildCssFilter, STUDIO_FILTERS } from '../data/filters';
+import { buildCssFilter, FILM_GRAIN_SVG_URI, getFilterById, STUDIO_FILTERS } from '../data/filters';
 import { CapturedPhoto } from '../types/photobooth';
 import { playCountdownBeep, playShutterSound } from '../utils/sound';
 import { PhotostripPreview } from './PhotostripPreview';
@@ -24,6 +25,7 @@ interface CameraStudioProps {
   frameVariantId: string;
   layoutId: string;
   selectedFilterId: string;
+  retroGrain?: boolean;
   slotCount: number;
   photos: Array<CapturedPhoto | null>;
   prefs: StudioPreferences;
@@ -31,6 +33,7 @@ interface CameraStudioProps {
   onChangePhotos: (photos: Array<CapturedPhoto | null>) => void;
   onChangeSlotCount: (count: number) => void;
   onSelectFilter: (filterId: string) => void;
+  onToggleRetroGrain?: () => void;
   onFinishToEditor: () => void;
   onOpenFrames: () => void;
   onCancelToHome: () => void;
@@ -41,6 +44,7 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
   frameVariantId,
   layoutId,
   selectedFilterId,
+  retroGrain = false,
   slotCount,
   photos,
   prefs,
@@ -48,6 +52,7 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
   onChangePhotos,
   onChangeSlotCount,
   onSelectFilter,
+  onToggleRetroGrain,
   onFinishToEditor,
   onOpenFrames,
   onCancelToHome,
@@ -80,8 +85,11 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
   const mirrored = prefs.mirrored;
 
   const activeFrame = getFrameById(frameId);
-  const activeFilter = STUDIO_FILTERS.find((f) => f.id === selectedFilterId) ?? STUDIO_FILTERS[0];
+  const activeFilter = getFilterById(selectedFilterId);
   const liveFilterCss = buildCssFilter(activeFilter.adj, activeFrame.forceGrayscale);
+  const effectiveGrain = retroGrain ? Math.max(38, activeFilter.adj.grain ?? 0) : (activeFilter.adj.grain ?? 0);
+  const effectiveVignette = activeFilter.adj.vignette ?? 0;
+  const effectiveTint = activeFilter.adj.tintColor;
 
   const activeAspect = aspectMode === 'auto' ? detectedRatio : aspectMode;
   const activeAspectClass =
@@ -562,6 +570,31 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
                     }`}
                   />
 
+                  {/* Live Filter Effects (tint, vignette, film grain) over viewfinder */}
+                  {cameraActive && effectiveTint && (
+                    <div
+                      className="pointer-events-none absolute inset-0 z-[4]"
+                      style={{ backgroundColor: effectiveTint }}
+                    />
+                  )}
+                  {cameraActive && effectiveVignette > 0 && (
+                    <div
+                      className="pointer-events-none absolute inset-0 z-[5]"
+                      style={{
+                        background: `radial-gradient(circle, transparent 42%, rgba(20, 12, 12, ${(effectiveVignette / 100) * 0.65}) 100%)`,
+                      }}
+                    />
+                  )}
+                  {cameraActive && effectiveGrain > 0 && (
+                    <div
+                      className="pointer-events-none absolute inset-0 z-[6] mix-blend-overlay"
+                      style={{
+                        backgroundImage: FILM_GRAIN_SVG_URI,
+                        opacity: Math.min(0.6, (effectiveGrain / 100) * 0.75),
+                      }}
+                    />
+                  )}
+
                   {/* Subtle white viewfinder corner L-brackets matching mockup */}
                   <div className="pointer-events-none absolute inset-4 sm:inset-6 z-10">
                     <span className="absolute top-0 left-0 w-6 h-6 border-t-[1.5px] border-l-[1.5px] border-white/85 rounded-tl-[2px]" />
@@ -787,26 +820,7 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
                 ))}
               </div>
 
-              <div className="flex items-center gap-2">
-                {/* Filter swatches */}
-                <div className="flex items-center gap-1.5 mr-1">
-                  {STUDIO_FILTERS.map((flt) => (
-                    <button
-                      key={flt.id}
-                      type="button"
-                      title={flt.label}
-                      aria-label={`${flt.label} filter`}
-                      onClick={() => onSelectFilter(flt.id)}
-                      className={`w-5 h-5 rounded-full border cursor-pointer transition-transform ${
-                        selectedFilterId === flt.id
-                          ? 'ring-2 ring-[#6E1B30] ring-offset-1 border-white scale-110'
-                          : 'border-[#EBDCD8]'
-                      }`}
-                      style={{ backgroundColor: flt.swatch }}
-                    />
-                  ))}
-                </div>
-
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
                   title="Mirror saved photo (front camera)"
@@ -850,6 +864,52 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
                 </button>
               </div>
             </div>
+
+            {/* Dedicated Filter & Effects Strip */}
+            <div className="mt-3 w-full min-w-0 bg-white border border-[#EBDCD8] rounded-2xl px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#231819]">
+                  <Sparkles className="w-3.5 h-3.5 text-[#DE7E64]" />
+                  <span>Filter &amp; Effects</span>
+                </span>
+                {onToggleRetroGrain && (
+                  <button
+                    type="button"
+                    onClick={onToggleRetroGrain}
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer transition-colors ${
+                      retroGrain
+                        ? 'bg-[#6E1B30] text-white border-[#6E1B30]'
+                        : 'bg-[#FDF6F2] text-[#6F5A5C] border-[#EBDCD8] hover:border-[#D9A1AF]'
+                    }`}
+                  >
+                    Film Grain {retroGrain ? 'On' : 'Off'}
+                  </button>
+                )}
+              </div>
+              <div className="w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {STUDIO_FILTERS.map((flt) => {
+                  const active = selectedFilterId === flt.id;
+                  return (
+                    <button
+                      key={flt.id}
+                      type="button"
+                      onClick={() => onSelectFilter(flt.id)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 border cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-[#6E1B30] text-white border-[#6E1B30]'
+                          : 'bg-[#FDF6F2] text-[#4F4041] border-[#EBDCD8] hover:border-[#D9A1AF]'
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full border border-white/80 shrink-0"
+                        style={{ backgroundColor: flt.swatch }}
+                      />
+                      <span>{flt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Right Column: Live Photostrip preview + slot actions */}
@@ -861,6 +921,9 @@ export const CameraStudio: React.FC<CameraStudioProps> = ({
                 layoutId={layoutId}
                 photos={capturedCount > 0 ? stripPhotos.map((p) => p || '') : undefined}
                 filterCss={liveFilterCss}
+                effectTint={effectiveTint}
+                effectVignette={effectiveVignette}
+                effectGrain={effectiveGrain}
                 showDate={false}
                 className={
                   isWideStrip

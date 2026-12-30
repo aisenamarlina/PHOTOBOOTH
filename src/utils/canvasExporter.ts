@@ -915,11 +915,40 @@ export async function renderCompositionToCanvas(options: RenderCompositionOption
         drawW = targetW;
         drawH = targetW / imgRatio;
       }
+      ctx.save();
       ctx.translate((photoAdj.offsetX / 100) * sw, (photoAdj.offsetY / 100) * sh);
       ctx.rotate((photoAdj.rotation * Math.PI) / 180);
       ctx.scale(photoAdj.zoom, photoAdj.zoom);
       ctx.drawImage(img, -drawW / 2 - 1, -drawH / 2 - 1, drawW + 2, drawH + 2);
+      ctx.restore();
       ctx.filter = 'none';
+
+      if (photoAdj.tintColor) {
+        ctx.fillStyle = photoAdj.tintColor;
+        ctx.fillRect(-sw / 2 - bleed, -sh / 2 - bleed, sw + bleed * 2, sh + bleed * 2);
+      }
+      const vignette = photoAdj.vignette ?? 0;
+      if (vignette > 0) {
+        const radiusOuter = Math.max(sw, sh) * 0.72;
+        const grad = ctx.createRadialGradient(0, 0, radiusOuter * 0.42, 0, 0, radiusOuter);
+        grad.addColorStop(0, 'rgba(20, 12, 12, 0)');
+        grad.addColorStop(1, `rgba(20, 12, 12, ${(vignette / 100) * 0.65})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(-sw / 2 - bleed, -sh / 2 - bleed, sw + bleed * 2, sh + bleed * 2);
+      }
+      const grain = photoAdj.grain ?? 0;
+      if (grain > 0) {
+        ctx.save();
+        const dotCount = Math.round(((sw * sh) / 240) * (grain / 100));
+        const alpha = Math.min(0.22, (grain / 100) * 0.24);
+        for (let gIdx = 0; gIdx < dotCount; gIdx++) {
+          const rx = ((Math.sin(gIdx * 12.9898 + idx * 78.233) * 43758.5453) % 1 + 1) % 1;
+          const ry = ((Math.sin(gIdx * 93.9898 + idx * 19.133) * 28471.3127) % 1 + 1) % 1;
+          ctx.fillStyle = gIdx % 2 === 0 ? `rgba(255,255,255,${alpha})` : `rgba(28,18,16,${alpha})`;
+          ctx.fillRect(-sw / 2 + rx * sw, -sh / 2 + ry * sh, 1.5, 1.5);
+        }
+        ctx.restore();
+      }
     } else {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
       ctx.fillRect(-sw / 2, -sh / 2, sw, sh);

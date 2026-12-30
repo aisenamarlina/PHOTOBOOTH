@@ -86,6 +86,8 @@ export default function App() {
     borderColor: DEFAULT_VARIANT.borderColor,
     bgColor: DEFAULT_VARIANT.bgColor,
     showDateStamp: false,
+    retroGrain: false,
+    handwritingText: false,
     customCaption: '',
     customSlots: DEFAULT_FRAME.exactSlots ?? DEFAULT_LAYOUT.defaultSlots,
   });
@@ -273,9 +275,28 @@ export default function App() {
             selectedVariantId={frameVariantId}
             selectedFilterId={selectedFilterId}
             showDateStamp={config.showDateStamp}
+            retroGrain={Boolean(config.retroGrain)}
+            handwritingText={Boolean(config.handwritingText)}
             countdownSec={prefs.countdownSec}
             onToggleDateStamp={() =>
               setConfig((prev) => ({ ...prev, showDateStamp: !prev.showDateStamp }))
+            }
+            onToggleRetroGrain={() =>
+              setConfig((prev) => ({ ...prev, retroGrain: !prev.retroGrain }))
+            }
+            onToggleHandwritingText={() =>
+              setConfig((prev) => {
+                const nextHand = !prev.handwritingText;
+                return {
+                  ...prev,
+                  handwritingText: nextHand,
+                  customCaption: nextHand
+                    ? prev.customCaption || 'our little moment ♡'
+                    : prev.customCaption === 'our little moment ♡'
+                    ? ''
+                    : prev.customCaption,
+                };
+              })
             }
             onSelectFramePreview={handleChangeFrame}
             onSelectFilter={setSelectedFilterId}
@@ -379,6 +400,7 @@ export default function App() {
             frameVariantId={frameVariantId}
             layoutId={config.layoutId}
             selectedFilterId={selectedFilterId}
+            retroGrain={Boolean(config.retroGrain)}
             slotCount={config.slotCount}
             photos={photos}
             prefs={prefs}
@@ -386,6 +408,9 @@ export default function App() {
             onChangePhotos={setPhotos}
             onChangeSlotCount={handleChangeSlotCount}
             onSelectFilter={setSelectedFilterId}
+            onToggleRetroGrain={() =>
+              setConfig((prev) => ({ ...prev, retroGrain: !prev.retroGrain }))
+            }
             onFinishToEditor={() => {
               setCurrentPage('editor');
               window.scrollTo({ top: 0, behavior: 'smooth' });

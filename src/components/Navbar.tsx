@@ -54,8 +54,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-    <header className="sticky top-0 z-40 bg-[#FDF6F2]/94 backdrop-blur-md border-b border-[#EBDCD8]/85">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
+    <header className="sticky top-0 z-40 bg-[#FAF6F0]/95 backdrop-blur-md border-b border-[#EDE3DA]/85">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-6">
         {/* Zone 1: Brand wordmark */}
         <div className="flex items-center gap-2.5 shrink-0 min-w-0">
           <button
@@ -64,15 +64,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="inline-flex items-center gap-1.5 font-display italic text-[1.6rem] sm:text-[1.8rem] font-medium tracking-tight text-[#231819] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#6E1B30] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1B30] rounded-md"
           >
             <span>Senéa</span>
-            <Heart className="w-4 h-4 sm:w-[17px] sm:h-[17px] stroke-[1.6] text-[#231819] mt-0.5" aria-hidden="true" />
+            <Heart className="w-4 h-4 sm:w-[17px] sm:h-[17px] stroke-[1.6] text-[#C88473] mt-0.5" aria-hidden="true" />
           </button>
-          <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFE5DE] text-[#6F5A5C] text-[11px] font-medium whitespace-nowrap">
+          <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFE5DC] text-[#6F5A5C] text-[11px] font-medium whitespace-nowrap">
             Studio Space
           </span>
         </div>
 
-        {/* Zone 2: Clean centered single-line navigation links with active wine underline */}
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium h-full">
+        {/* Zone 2: Centered pill navigation dock matching reference */}
+        <nav className="hidden md:flex items-center gap-0.5 p-1 rounded-full bg-[#F3ECE4] border border-[#E8DDD3] text-xs sm:text-[13px] font-medium">
           {navItems.map((item) => {
             const active = item.matches ? item.matches.includes(currentPage) : currentPage === item.id;
             return (
@@ -80,35 +80,39 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleNav(item.id)}
-                className={`relative h-full inline-flex items-center whitespace-nowrap shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1B30] ${
+                className={`px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1B30] ${
                   active
-                    ? 'text-[#6E1B30] font-semibold'
+                    ? 'bg-white text-[#231819] font-semibold shadow-[0_2px_8px_rgba(35,24,25,0.08)]'
                     : 'text-[#6F5A5C] hover:text-[#231819]'
                 }`}
               >
                 <span>{item.label}</span>
-                {active && (
-                  <span className="absolute bottom-0 inset-x-0 h-[2px] bg-[#6E1B30] rounded-full" />
-                )}
               </button>
             );
           })}
         </nav>
 
-        {/* Zone 3: Single working Settings gear button */}
-        <div className="flex items-center shrink-0 relative" ref={popoverRef}>
+        {/* Zone 3: Explore Frames button + Settings gear button */}
+        <div className="flex items-center gap-2 shrink-0 relative" ref={popoverRef}>
+          <button
+            type="button"
+            onClick={() => handleNav('frames')}
+            className="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-full bg-white hover:bg-[#FAF0ED] border border-[#E5D8D0] text-xs font-medium text-[#231819] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Explore Frames
+          </button>
           <button
             type="button"
             onClick={() => setSettingsOpen((prev) => !prev)}
             aria-label="Studio settings"
             aria-expanded={settingsOpen}
-            className={`inline-flex items-center justify-center w-9 h-9 rounded-full transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center w-9 h-9 rounded-full border transition-colors cursor-pointer ${
               settingsOpen
-                ? 'bg-[#F3DCE2] text-[#6E1B30]'
-                : 'text-[#231819] hover:bg-[#FAF0ED] hover:text-[#6E1B30]'
+                ? 'bg-[#F3DCE2] border-[#D9A1AF] text-[#6E1B30]'
+                : 'bg-white/90 border-[#E5D8D0] text-[#231819] hover:bg-[#FAF0ED] hover:text-[#6E1B30]'
             }`}
           >
-            {settingsOpen ? <X className="w-[18px] h-[18px]" /> : <Settings className="w-[19px] h-[19px]" />}
+            {settingsOpen ? <X className="w-[17px] h-[17px]" /> : <Settings className="w-[17px] h-[17px]" />}
           </button>
 
           {settingsOpen && (

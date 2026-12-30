@@ -1,4 +1,5 @@
 import React from 'react';
+import { FILM_GRAIN_SVG_URI } from '../data/filters';
 import { getFrameById, getFramePaddingPct, getFrameVariant, isCustomFullFrame } from '../data/frames';
 import { getLayoutById } from '../data/layouts';
 import { SAMPLE_PHOTO_LIST } from '../data/samples';
@@ -25,6 +26,9 @@ interface PhotostripPreviewProps {
   lockLayout?: boolean;
   /** Optional CSS filter string applied to photos */
   filterCss?: string;
+  effectTint?: string;
+  effectVignette?: number;
+  effectGrain?: number;
 }
 
 export const PhotostripPreview: React.FC<PhotostripPreviewProps> = ({
@@ -44,6 +48,9 @@ export const PhotostripPreview: React.FC<PhotostripPreviewProps> = ({
   grayscale = false,
   lockLayout = false,
   filterCss,
+  effectTint,
+  effectVignette = 0,
+  effectGrain = 0,
 }) => {
   const frame = getFrameById(frameId);
   const variant = getFrameVariant(frame, frameVariantId);
@@ -126,7 +133,7 @@ export const PhotostripPreview: React.FC<PhotostripPreviewProps> = ({
               }}
             >
               <div
-                className={`w-full h-full overflow-hidden flex items-center justify-center ${
+                className={`relative w-full h-full overflow-hidden flex items-center justify-center ${
                   src ? 'bg-transparent' : 'bg-[#F4ECE9]'
                 }`}
                 style={{
@@ -135,17 +142,42 @@ export const PhotostripPreview: React.FC<PhotostripPreviewProps> = ({
                 }}
               >
                 {src ? (
-                  <img
-                    src={src}
-                    alt={`Preview slot ${idx + 1}`}
-                    referrerPolicy="no-referrer"
-                    className={`w-full h-full object-cover ${useExactFrame ? 'scale-[1.03]' : 'scale-[1.02]'}`}
-                    style={{
-                      filter: isMono
-                        ? 'grayscale(100%) contrast(1.08)'
-                        : filterCss,
-                    }}
-                  />
+                  <>
+                    <img
+                      src={src}
+                      alt={`Preview slot ${idx + 1}`}
+                      referrerPolicy="no-referrer"
+                      className={`w-full h-full object-cover ${useExactFrame ? 'scale-[1.03]' : 'scale-[1.02]'}`}
+                      style={{
+                        filter: isMono
+                          ? 'grayscale(100%) contrast(1.08)'
+                          : filterCss,
+                      }}
+                    />
+                    {effectTint && (
+                      <div
+                        className="pointer-events-none absolute inset-0"
+                        style={{ backgroundColor: effectTint }}
+                      />
+                    )}
+                    {effectVignette > 0 && (
+                      <div
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background: `radial-gradient(circle, transparent 42%, rgba(20, 12, 12, ${(effectVignette / 100) * 0.65}) 100%)`,
+                        }}
+                      />
+                    )}
+                    {effectGrain > 0 && (
+                      <div
+                        className="pointer-events-none absolute inset-0 mix-blend-overlay"
+                        style={{
+                          backgroundImage: FILM_GRAIN_SVG_URI,
+                          opacity: Math.min(0.6, (effectGrain / 100) * 0.75),
+                        }}
+                      />
+                    )}
+                  </>
                 ) : (
                   <span className="text-[10px] font-medium text-[#9B8688] tabular-nums">
                     {idx + 1}
